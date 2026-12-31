@@ -1,0 +1,9 @@
+*.asc -text
+*.asy -text
+*.lib -text
+*.cir -text
+*.bat -text
+*.ps1 -text
+*.raw binary
+*.pdf binary
+*.png binary

@@ -1,0 +1,7 @@
+* Gate capacitance is constant (CGSO, CGDO). TOX is set thick on purpose to switch off
+* the voltage-dependent LEVEL 1 gate capacitance, which stops LTspice from converging.
+* Generic 0.18 um-like LEVEL 1 models. For learning, not a foundry PDK.
+.model NCH NMOS(LEVEL=1 VTO=0.45 KP=300u GAMMA=0.4 PHI=0.8 LAMBDA=0.08 TOX=1u CGSO=1.1n CGDO=0.5n CJ=1m CJSW=0.2n MJ=0.4 MJSW=0.2 PB=0.8)
+.model PCH PMOS(LEVEL=1 VTO=-0.45 KP=75u GAMMA=0.4 PHI=0.8 LAMBDA=0.08 TOX=1u CGSO=1.1n CGDO=0.5n CJ=1.1m CJSW=0.2n MJ=0.4 MJSW=0.2 PB=0.8)
+* rcs scales every design resistor and capacitor (1 = nominal)
+.param rcs=1

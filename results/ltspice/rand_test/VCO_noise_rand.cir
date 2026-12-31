@@ -1,0 +1,144 @@
+* VCO alone with thermal noise, using rand() of LTspice. FAILING CASE, kept for reference.
+* The jitter grows too fast because successive values of rand() are not independent enough.
+* Same as VCO_noise.cir except for the random numbers. The first run (amp=0) has no noise.
+.param dt=1e-10
+.step param amp list 0 10
+.global VDD
+.model NCH NMOS(LEVEL=1 VTO=0.45 KP=300u GAMMA=0.4 PHI=0.8 LAMBDA=0.08 TOX=1u CGSO=1.1n CGDO=0.5n CJ=1m CJSW=0.2n MJ=0.4 MJSW=0.2 PB=0.8)
+.model PCH PMOS(LEVEL=1 VTO=-0.45 KP=75u GAMMA=0.4 PHI=0.8 LAMBDA=0.08 TOX=1u CGSO=1.1n CGDO=0.5n CJ=1.1m CJSW=0.2n MJ=0.4 MJSW=0.2 PB=0.8)
+.subckt pll_inv1 a y
+M1 y a VDD VDD PCH w=2.5u l=.18u ad=1.2p as=1.2p pd=5.96u ps=5.96u
+M2 y a 0 0 NCH w=1u l=.18u ad=0.48p as=0.48p pd=2.96u ps=2.96u
+.ends
+.subckt pll_inv4 a y
+M1 y a VDD VDD PCH w=10u l=.18u ad=4.8p as=4.8p pd=21u ps=21u
+M2 y a 0 0 NCH w=4u l=.18u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+.ends
+.subckt pll_vco vc en out
+M2 N001 N001 VDD VDD PCH w=12u l=.36u ad=5.76p as=5.76p pd=25u ps=25u
+BOV1 ov1 0 V=max(v(VDD,N001)-(0.45),0)
+BUU1 uu1 0 V=max(v(ov1)-max(v(VDD,N001),0),0)
+BNZ1 N001 VDD I={amp}*3.71664e-07*sqrt(abs((1+0.08*max(v(VDD,N001),0))*(v(ov1)*v(ov1)+v(ov1)*v(uu1)+v(uu1)*v(uu1))/(abs(v(ov1))+abs(v(uu1))+1u)))*((rand(time/{dt}+1*1meg)-0.5)*3.4641)
+M1 N001 vc N002 0 NCH w=20u l=.18u ad=9.6p as=9.6p pd=41u ps=41u
+BOV2 ov2 0 V=max(v(vc,N002)-(0.09223+0.4*sqrt(0.8+max(v(N002),0))),0)
+BUU2 uu2 0 V=max(v(ov2)-max(v(N001,N002),0),0)
+BNZ2 N001 N002 I={amp}*1.35712e-06*sqrt(abs((1+0.08*max(v(N001,N002),0))*(v(ov2)*v(ov2)+v(ov2)*v(uu2)+v(uu2)*v(uu2))/(abs(v(ov2))+abs(v(uu2))+1u)))*((rand(time/{dt}+2*1meg)-0.5)*3.4641)
+RS N002 0 13k
+BNZ3 N002 0 I={amp}*7.98462e-08*((rand(time/{dt}+3*1meg)-0.5)*3.4641)
+RF N001 0 46k
+BNZ4 N001 0 I={amp}*4.24470e-08*((rand(time/{dt}+4*1meg)-0.5)*3.4641)
+M3 N003 N001 VDD VDD PCH w=12u l=.36u ad=5.76p as=5.76p pd=25u ps=25u
+BOV5 ov5 0 V=max(v(VDD,N001)-(0.45),0)
+BUU5 uu5 0 V=max(v(ov5)-max(v(VDD,N003),0),0)
+BNZ5 N003 VDD I={amp}*3.71664e-07*sqrt(abs((1+0.08*max(v(VDD,N003),0))*(v(ov5)*v(ov5)+v(ov5)*v(uu5)+v(uu5)*v(uu5))/(abs(v(ov5))+abs(v(uu5))+1u)))*((rand(time/{dt}+5*1meg)-0.5)*3.4641)
+M4 N003 N003 0 0 NCH w=4u l=.36u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV6 ov6 0 V=max(v(N003)-(0.45),0)
+BUU6 uu6 0 V=max(v(ov6)-max(v(N003),0),0)
+BNZ6 N003 0 I={amp}*4.29160e-07*sqrt(abs((1+0.08*max(v(N003),0))*(v(ov6)*v(ov6)+v(ov6)*v(uu6)+v(uu6)*v(uu6))/(abs(v(ov6))+abs(v(uu6))+1u)))*((rand(time/{dt}+6*1meg)-0.5)*3.4641)
+M5 N004 N001 VDD VDD PCH w=12u l=.36u ad=5.76p as=5.76p pd=25u ps=25u
+BOV7 ov7 0 V=max(v(VDD,N001)-(0.45),0)
+BUU7 uu7 0 V=max(v(ov7)-max(v(VDD,N004),0),0)
+BNZ7 N004 VDD I={amp}*3.71664e-07*sqrt(abs((1+0.08*max(v(VDD,N004),0))*(v(ov7)*v(ov7)+v(ov7)*v(uu7)+v(uu7)*v(uu7))/(abs(v(ov7))+abs(v(uu7))+1u)))*((rand(time/{dt}+7*1meg)-0.5)*3.4641)
+M7 N005 N006 N004 VDD PCH w=5u l=.18u ad=2.4p as=2.4p pd=11u ps=11u
+BOV8 ov8 0 V=max(v(N004,N006)-(0.09223+0.4*sqrt(0.8+max(v(VDD,N004),0))),0)
+BUU8 uu8 0 V=max(v(ov8)-max(v(N004,N005),0),0)
+BNZ8 N005 N004 I={amp}*3.39281e-07*sqrt(abs((1+0.08*max(v(N004,N005),0))*(v(ov8)*v(ov8)+v(ov8)*v(uu8)+v(uu8)*v(uu8))/(abs(v(ov8))+abs(v(uu8))+1u)))*((rand(time/{dt}+8*1meg)-0.5)*3.4641)
+M8 N005 N006 N007 0 NCH w=4u l=.18u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV9 ov9 0 V=max(v(N006,N007)-(0.09223+0.4*sqrt(0.8+max(v(N007),0))),0)
+BUU9 uu9 0 V=max(v(ov9)-max(v(N005,N007),0),0)
+BNZ9 N005 N007 I={amp}*6.06924e-07*sqrt(abs((1+0.08*max(v(N005,N007),0))*(v(ov9)*v(ov9)+v(ov9)*v(uu9)+v(uu9)*v(uu9))/(abs(v(ov9))+abs(v(uu9))+1u)))*((rand(time/{dt}+9*1meg)-0.5)*3.4641)
+M9 N007 en N008 0 NCH w=4u l=.18u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV10 ov10 0 V=max(v(en,N008)-(0.09223+0.4*sqrt(0.8+max(v(N008),0))),0)
+BUU10 uu10 0 V=max(v(ov10)-max(v(N007,N008),0),0)
+BNZ10 N007 N008 I={amp}*6.06924e-07*sqrt(abs((1+0.08*max(v(N007,N008),0))*(v(ov10)*v(ov10)+v(ov10)*v(uu10)+v(uu10)*v(uu10))/(abs(v(ov10))+abs(v(uu10))+1u)))*((rand(time/{dt}+10*1meg)-0.5)*3.4641)
+M6 N008 N003 0 0 NCH w=4u l=.36u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV11 ov11 0 V=max(v(N003)-(0.45),0)
+BUU11 uu11 0 V=max(v(ov11)-max(v(N008),0),0)
+BNZ11 N008 0 I={amp}*4.29160e-07*sqrt(abs((1+0.08*max(v(N008),0))*(v(ov11)*v(ov11)+v(ov11)*v(uu11)+v(uu11)*v(uu11))/(abs(v(ov11))+abs(v(uu11))+1u)))*((rand(time/{dt}+11*1meg)-0.5)*3.4641)
+CL1 N005 0 30f
+M11 N009 N001 VDD VDD PCH w=12u l=.36u ad=5.76p as=5.76p pd=25u ps=25u
+BOV12 ov12 0 V=max(v(VDD,N001)-(0.45),0)
+BUU12 uu12 0 V=max(v(ov12)-max(v(VDD,N009),0),0)
+BNZ12 N009 VDD I={amp}*3.71664e-07*sqrt(abs((1+0.08*max(v(VDD,N009),0))*(v(ov12)*v(ov12)+v(ov12)*v(uu12)+v(uu12)*v(uu12))/(abs(v(ov12))+abs(v(uu12))+1u)))*((rand(time/{dt}+12*1meg)-0.5)*3.4641)
+M13 N010 N005 N009 VDD PCH w=5u l=.18u ad=2.4p as=2.4p pd=11u ps=11u
+BOV13 ov13 0 V=max(v(N009,N005)-(0.09223+0.4*sqrt(0.8+max(v(VDD,N009),0))),0)
+BUU13 uu13 0 V=max(v(ov13)-max(v(N009,N010),0),0)
+BNZ13 N010 N009 I={amp}*3.39281e-07*sqrt(abs((1+0.08*max(v(N009,N010),0))*(v(ov13)*v(ov13)+v(ov13)*v(uu13)+v(uu13)*v(uu13))/(abs(v(ov13))+abs(v(uu13))+1u)))*((rand(time/{dt}+13*1meg)-0.5)*3.4641)
+M14 N010 N005 N011 0 NCH w=2u l=.18u ad=0.96p as=0.96p pd=4.96u ps=4.96u
+BOV14 ov14 0 V=max(v(N005,N011)-(0.09223+0.4*sqrt(0.8+max(v(N011),0))),0)
+BUU14 uu14 0 V=max(v(ov14)-max(v(N010,N011),0),0)
+BNZ14 N010 N011 I={amp}*4.29160e-07*sqrt(abs((1+0.08*max(v(N010,N011),0))*(v(ov14)*v(ov14)+v(ov14)*v(uu14)+v(uu14)*v(uu14))/(abs(v(ov14))+abs(v(uu14))+1u)))*((rand(time/{dt}+14*1meg)-0.5)*3.4641)
+M12 N011 N003 0 0 NCH w=4u l=.36u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV15 ov15 0 V=max(v(N003)-(0.45),0)
+BUU15 uu15 0 V=max(v(ov15)-max(v(N011),0),0)
+BNZ15 N011 0 I={amp}*4.29160e-07*sqrt(abs((1+0.08*max(v(N011),0))*(v(ov15)*v(ov15)+v(ov15)*v(uu15)+v(uu15)*v(uu15))/(abs(v(ov15))+abs(v(uu15))+1u)))*((rand(time/{dt}+15*1meg)-0.5)*3.4641)
+CL2 N010 0 30f
+M15 N012 N001 VDD VDD PCH w=12u l=.36u ad=5.76p as=5.76p pd=25u ps=25u
+BOV16 ov16 0 V=max(v(VDD,N001)-(0.45),0)
+BUU16 uu16 0 V=max(v(ov16)-max(v(VDD,N012),0),0)
+BNZ16 N012 VDD I={amp}*3.71664e-07*sqrt(abs((1+0.08*max(v(VDD,N012),0))*(v(ov16)*v(ov16)+v(ov16)*v(uu16)+v(uu16)*v(uu16))/(abs(v(ov16))+abs(v(uu16))+1u)))*((rand(time/{dt}+16*1meg)-0.5)*3.4641)
+M17 N013 N010 N012 VDD PCH w=5u l=.18u ad=2.4p as=2.4p pd=11u ps=11u
+BOV17 ov17 0 V=max(v(N012,N010)-(0.09223+0.4*sqrt(0.8+max(v(VDD,N012),0))),0)
+BUU17 uu17 0 V=max(v(ov17)-max(v(N012,N013),0),0)
+BNZ17 N013 N012 I={amp}*3.39281e-07*sqrt(abs((1+0.08*max(v(N012,N013),0))*(v(ov17)*v(ov17)+v(ov17)*v(uu17)+v(uu17)*v(uu17))/(abs(v(ov17))+abs(v(uu17))+1u)))*((rand(time/{dt}+17*1meg)-0.5)*3.4641)
+M18 N013 N010 N014 0 NCH w=2u l=.18u ad=0.96p as=0.96p pd=4.96u ps=4.96u
+BOV18 ov18 0 V=max(v(N010,N014)-(0.09223+0.4*sqrt(0.8+max(v(N014),0))),0)
+BUU18 uu18 0 V=max(v(ov18)-max(v(N013,N014),0),0)
+BNZ18 N013 N014 I={amp}*4.29160e-07*sqrt(abs((1+0.08*max(v(N013,N014),0))*(v(ov18)*v(ov18)+v(ov18)*v(uu18)+v(uu18)*v(uu18))/(abs(v(ov18))+abs(v(uu18))+1u)))*((rand(time/{dt}+18*1meg)-0.5)*3.4641)
+M16 N014 N003 0 0 NCH w=4u l=.36u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV19 ov19 0 V=max(v(N003)-(0.45),0)
+BUU19 uu19 0 V=max(v(ov19)-max(v(N014),0),0)
+BNZ19 N014 0 I={amp}*4.29160e-07*sqrt(abs((1+0.08*max(v(N014),0))*(v(ov19)*v(ov19)+v(ov19)*v(uu19)+v(uu19)*v(uu19))/(abs(v(ov19))+abs(v(uu19))+1u)))*((rand(time/{dt}+19*1meg)-0.5)*3.4641)
+CL3 N013 0 30f
+M19 N015 N001 VDD VDD PCH w=12u l=.36u ad=5.76p as=5.76p pd=25u ps=25u
+BOV20 ov20 0 V=max(v(VDD,N001)-(0.45),0)
+BUU20 uu20 0 V=max(v(ov20)-max(v(VDD,N015),0),0)
+BNZ20 N015 VDD I={amp}*3.71664e-07*sqrt(abs((1+0.08*max(v(VDD,N015),0))*(v(ov20)*v(ov20)+v(ov20)*v(uu20)+v(uu20)*v(uu20))/(abs(v(ov20))+abs(v(uu20))+1u)))*((rand(time/{dt}+20*1meg)-0.5)*3.4641)
+M21 N016 N013 N015 VDD PCH w=5u l=.18u ad=2.4p as=2.4p pd=11u ps=11u
+BOV21 ov21 0 V=max(v(N015,N013)-(0.09223+0.4*sqrt(0.8+max(v(VDD,N015),0))),0)
+BUU21 uu21 0 V=max(v(ov21)-max(v(N015,N016),0),0)
+BNZ21 N016 N015 I={amp}*3.39281e-07*sqrt(abs((1+0.08*max(v(N015,N016),0))*(v(ov21)*v(ov21)+v(ov21)*v(uu21)+v(uu21)*v(uu21))/(abs(v(ov21))+abs(v(uu21))+1u)))*((rand(time/{dt}+21*1meg)-0.5)*3.4641)
+M22 N016 N013 N017 0 NCH w=2u l=.18u ad=0.96p as=0.96p pd=4.96u ps=4.96u
+BOV22 ov22 0 V=max(v(N013,N017)-(0.09223+0.4*sqrt(0.8+max(v(N017),0))),0)
+BUU22 uu22 0 V=max(v(ov22)-max(v(N016,N017),0),0)
+BNZ22 N016 N017 I={amp}*4.29160e-07*sqrt(abs((1+0.08*max(v(N016,N017),0))*(v(ov22)*v(ov22)+v(ov22)*v(uu22)+v(uu22)*v(uu22))/(abs(v(ov22))+abs(v(uu22))+1u)))*((rand(time/{dt}+22*1meg)-0.5)*3.4641)
+M20 N017 N003 0 0 NCH w=4u l=.36u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV23 ov23 0 V=max(v(N003)-(0.45),0)
+BUU23 uu23 0 V=max(v(ov23)-max(v(N017),0),0)
+BNZ23 N017 0 I={amp}*4.29160e-07*sqrt(abs((1+0.08*max(v(N017),0))*(v(ov23)*v(ov23)+v(ov23)*v(uu23)+v(uu23)*v(uu23))/(abs(v(ov23))+abs(v(uu23))+1u)))*((rand(time/{dt}+23*1meg)-0.5)*3.4641)
+CL4 N016 0 30f
+M23 N018 N001 VDD VDD PCH w=12u l=.36u ad=5.76p as=5.76p pd=25u ps=25u
+BOV24 ov24 0 V=max(v(VDD,N001)-(0.45),0)
+BUU24 uu24 0 V=max(v(ov24)-max(v(VDD,N018),0),0)
+BNZ24 N018 VDD I={amp}*3.71664e-07*sqrt(abs((1+0.08*max(v(VDD,N018),0))*(v(ov24)*v(ov24)+v(ov24)*v(uu24)+v(uu24)*v(uu24))/(abs(v(ov24))+abs(v(uu24))+1u)))*((rand(time/{dt}+24*1meg)-0.5)*3.4641)
+M25 N006 N016 N018 VDD PCH w=5u l=.18u ad=2.4p as=2.4p pd=11u ps=11u
+BOV25 ov25 0 V=max(v(N018,N016)-(0.09223+0.4*sqrt(0.8+max(v(VDD,N018),0))),0)
+BUU25 uu25 0 V=max(v(ov25)-max(v(N018,N006),0),0)
+BNZ25 N006 N018 I={amp}*3.39281e-07*sqrt(abs((1+0.08*max(v(N018,N006),0))*(v(ov25)*v(ov25)+v(ov25)*v(uu25)+v(uu25)*v(uu25))/(abs(v(ov25))+abs(v(uu25))+1u)))*((rand(time/{dt}+25*1meg)-0.5)*3.4641)
+M26 N006 N016 N019 0 NCH w=2u l=.18u ad=0.96p as=0.96p pd=4.96u ps=4.96u
+BOV26 ov26 0 V=max(v(N016,N019)-(0.09223+0.4*sqrt(0.8+max(v(N019),0))),0)
+BUU26 uu26 0 V=max(v(ov26)-max(v(N006,N019),0),0)
+BNZ26 N006 N019 I={amp}*4.29160e-07*sqrt(abs((1+0.08*max(v(N006,N019),0))*(v(ov26)*v(ov26)+v(ov26)*v(uu26)+v(uu26)*v(uu26))/(abs(v(ov26))+abs(v(uu26))+1u)))*((rand(time/{dt}+26*1meg)-0.5)*3.4641)
+M24 N019 N003 0 0 NCH w=4u l=.36u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV27 ov27 0 V=max(v(N003)-(0.45),0)
+BUU27 uu27 0 V=max(v(ov27)-max(v(N019),0),0)
+BNZ27 N019 0 I={amp}*4.29160e-07*sqrt(abs((1+0.08*max(v(N019),0))*(v(ov27)*v(ov27)+v(ov27)*v(uu27)+v(uu27)*v(uu27))/(abs(v(ov27))+abs(v(uu27))+1u)))*((rand(time/{dt}+27*1meg)-0.5)*3.4641)
+CL5 N006 0 30f
+M10 N005 en VDD VDD PCH w=2.5u l=.18u ad=1.2p as=1.2p pd=5.96u ps=5.96u
+BOV28 ov28 0 V=max(v(VDD,en)-(0.45),0)
+BUU28 uu28 0 V=max(v(ov28)-max(v(VDD,N005),0),0)
+BNZ28 N005 VDD I={amp}*2.39908e-07*sqrt(abs((1+0.08*max(v(VDD,N005),0))*(v(ov28)*v(ov28)+v(ov28)*v(uu28)+v(uu28)*v(uu28))/(abs(v(ov28))+abs(v(uu28))+1u)))*((rand(time/{dt}+28*1meg)-0.5)*3.4641)
+X1 N006 N020 pll_inv1
+X2 N020 N021 pll_inv1
+X3 N021 N022 pll_inv1
+X4 N022 out pll_inv4
+.ends
+X1 vc en out pll_vco
+VDD VDD 0 1.8
+VC vc 0 {vtune}
+VEN en 0 PULSE(0 1.8 5n 1n 1n 1 2)
+.param vtune=0.880734
+.tran 0 10u 0 20p
+.options plotwinsize=0 numdgt=15
+.save V(out)
+.end

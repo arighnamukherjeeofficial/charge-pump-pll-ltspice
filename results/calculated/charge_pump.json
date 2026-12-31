@@ -1,0 +1,59 @@
+{
+  "currents": {
+    "up_A": 2.3230957369999998e-05,
+    "down_A": 2.2176672971e-05,
+    "mean_A": 2.27038151705e-05,
+    "noise_A_per_rtHz": 3.68764725e-12
+  },
+  "offset": {
+    "feedback_minus_reference_s": -2.1219307959705007e-10,
+    "up_switch_on_s": 2.793345847329089e-10,
+    "down_switch_on_s": 6.555768293816805e-10,
+    "up_charge_switch_on_C": 5.867770941548992e-15,
+    "up_charge_after_off_C": 1.1517688058871466e-14,
+    "down_charge_switch_on_C": 1.435708456803784e-14,
+    "down_charge_after_off_C": 3.2452132019941528e-15,
+    "reference_to_up_output_s": 2.3874959376127737e-10,
+    "feedback_to_down_output_s": 9.070418601389682e-11,
+    "reference_to_up_switch_s": 3.0812935599542416e-10,
+    "feedback_to_down_switch_s": 1.4952905569114252e-10,
+    "tail_difference_C": 8.272474856877313e-15,
+    "tail_difference_as_time_s": 3.6436496662578897e-10,
+    "net_charge_per_cycle_C": -2.1683876961153572e-16,
+    "periods_averaged": 8
+  },
+  "offset_without_junctions_at_M7_source": {
+    "feedback_minus_reference_s": -4.461781899548014e-11,
+    "up_switch_on_s": 2.795470006325725e-10,
+    "down_switch_on_s": 4.896827193616672e-10,
+    "up_charge_switch_on_C": 6.126898328222038e-15,
+    "up_charge_after_off_C": 7.646948107597858e-15,
+    "down_charge_switch_on_C": 1.0569415091016472e-14,
+    "down_charge_after_off_C": 3.297748157181403e-15,
+    "reference_to_up_output_s": 2.4031098417321324e-10,
+    "feedback_to_down_output_s": 9.07682559386046e-11,
+    "reference_to_up_switch_s": 3.0951890768435036e-10,
+    "feedback_to_down_switch_s": 1.4973217929060893e-10,
+    "tail_difference_C": 4.349199950416455e-15,
+    "tail_difference_as_time_s": 1.9156251571619336e-10,
+    "net_charge_per_cycle_C": -9.33168123779781e-17,
+    "periods_averaged": 8
+  },
+  "offset_with_fast_reference_edge": {
+    "feedback_minus_reference_s": -3.7728338771567143e-10,
+    "up_switch_on_s": 2.81782245057225e-10,
+    "down_switch_on_s": 6.639308570146707e-10,
+    "up_charge_switch_on_C": 5.988307843624982e-15,
+    "up_charge_after_off_C": 1.160669506553251e-14,
+    "down_charge_switch_on_C": 1.4440398032515247e-14,
+    "down_charge_after_off_C": 3.2012198155183735e-15,
+    "reference_to_up_output_s": 8.233040456079575e-11,
+    "feedback_to_down_output_s": 9.071771355675732e-11,
+    "reference_to_up_switch_s": 1.490767380500301e-10,
+    "feedback_to_down_switch_s": 1.4954720892370314e-10,
+    "tail_difference_C": 8.405475250014136e-15,
+    "tail_difference_as_time_s": 3.7022303022162174e-10,
+    "net_charge_per_cycle_C": -4.661493887612967e-17,
+    "periods_averaged": 8
+  }
+}

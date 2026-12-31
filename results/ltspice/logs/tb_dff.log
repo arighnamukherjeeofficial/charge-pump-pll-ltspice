@@ -1,0 +1,72 @@
+LTspice 26.2.1 for Windows
+Circuit: tb_dff.net
+Start Time: Tue Dec 29 15:30:40 2026
+solver = Normal
+Maximum thread count: 8
+tnom = 27
+temp = 27
+method = trap
+Instance "x1:x3:M1": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x3:M1": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x4:M3": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x4:M3": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x4:M4": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x4:M4": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x7:M1": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x7:M1": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x8:M2": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x8:M2": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x11:M2": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x11:M2": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x5:M2": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x5:M2": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x6:M1": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x6:M1": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x9:M3": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x9:M3": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x9:M4": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x9:M4": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x10:M1": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x10:M1": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x1:M2": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x1:M2": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x2:M2": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x2:M2": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x3:M2": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x3:M2": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x4:M1": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x4:M1": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x4:M2": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x4:M2": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x7:M2": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x7:M2": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x8:M1": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x8:M1": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x11:M1": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x11:M1": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x5:M1": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x5:M1": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x6:M2": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x6:M2": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x9:M1": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x9:M1": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x9:M2": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x9:M2": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x10:M2": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x10:M2": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x1:M1": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x1:M1": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:x2:M1": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:x2:M1": Width narrower than recommended for a level 1 MOSFET.
+Direct Newton iteration succeeded in finding operating point.
+
+Files loaded:
+tb_dff.net
+<LTspice>\lib\cmp\standard.mos
+pll_models.lib
+
+tcq=1.2249478173e-10 FROM 1.505e-08 TO 1.51724947818e-08
+q_before: MAX(V(q))=0.00252084759995 FROM 6e-09 TO 1.4e-08
+q_after: MIN(V(q))=1.78879070282 FROM 1.7e-08 TO 3.4e-08
+
+Total elapsed time: 0.784 seconds.

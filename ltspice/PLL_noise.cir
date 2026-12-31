@@ -1,0 +1,277 @@
+* Full PLL with thermal noise
+* Thermal noise in LTspice's transient analysis. LTspice does not add device noise to .tran by
+* itself, so every resistor and transistor of the VCO core and charge pump, and R1, has a random current source BNZ across it.
+* Its size follows the thermal noise formula: S = 4kT/R for a resistor and
+* S = 4kT * (2/3) * beta * (ov*ov + ov*u + u*u)/(ov + u) for a transistor, with ov the gate
+* overdrive and u = ov - Vds (0 in saturation). A new random value is taken every dt.
+* amp multiplies the noise so that it stands above LTspice's own rounding errors.
+* run_all.ps1 divides the jitter by amp again. Each run uses different random numbers; run 0 has no noise.
+* The random numbers come from a sine formula instead of rand(), because results with rand() showed
+* a link between successive periods that true random noise does not have.
+* Flicker noise, reference noise and divider noise are not included. 27 C, nominal.
+.param dt=2e-10 run=1
+.param amp=if(run<0.5,0,10) seed=run*1e6
+.step param run list 1 2
+.global VDD
+.model NCH NMOS(LEVEL=1 VTO=0.45 KP=300u GAMMA=0.4 PHI=0.8 LAMBDA=0.08 TOX=1u CGSO=1.1n CGDO=0.5n CJ=1m CJSW=0.2n MJ=0.4 MJSW=0.2 PB=0.8)
+.model PCH PMOS(LEVEL=1 VTO=-0.45 KP=75u GAMMA=0.4 PHI=0.8 LAMBDA=0.08 TOX=1u CGSO=1.1n CGDO=0.5n CJ=1.1m CJSW=0.2n MJ=0.4 MJSW=0.2 PB=0.8)
+.subckt pll_nand2 a b y
+M1 y a VDD VDD PCH w=2.5u l=.18u ad=1.2p as=1.2p pd=5.96u ps=5.96u
+M3 y a N001 0 NCH w=2u l=.18u ad=0.96p as=0.96p pd=4.96u ps=4.96u
+M2 y b VDD VDD PCH w=2.5u l=.18u ad=1.2p as=1.2p pd=5.96u ps=5.96u
+M4 N001 b 0 0 NCH w=2u l=.18u ad=0.96p as=0.96p pd=4.96u ps=4.96u
+.ends
+.subckt pll_nand3 a b c y
+M1 y a VDD VDD PCH w=2.5u l=.18u ad=1.2p as=1.2p pd=5.96u ps=5.96u
+M4 y a N001 0 NCH w=3u l=.18u ad=1.44p as=1.44p pd=6.96u ps=6.96u
+M2 y b VDD VDD PCH w=2.5u l=.18u ad=1.2p as=1.2p pd=5.96u ps=5.96u
+M5 N001 b N002 0 NCH w=3u l=.18u ad=1.44p as=1.44p pd=6.96u ps=6.96u
+M3 y c VDD VDD PCH w=2.5u l=.18u ad=1.2p as=1.2p pd=5.96u ps=5.96u
+M6 N002 c 0 0 NCH w=3u l=.18u ad=1.44p as=1.44p pd=6.96u ps=6.96u
+.ends
+.subckt pll_nand4 a b c d y
+M1 y a VDD VDD PCH w=2.5u l=.18u ad=1.2p as=1.2p pd=5.96u ps=5.96u
+M5 y a N001 0 NCH w=4u l=.18u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+M2 y b VDD VDD PCH w=2.5u l=.18u ad=1.2p as=1.2p pd=5.96u ps=5.96u
+M6 N001 b N002 0 NCH w=4u l=.18u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+M3 y c VDD VDD PCH w=2.5u l=.18u ad=1.2p as=1.2p pd=5.96u ps=5.96u
+M7 N002 c N003 0 NCH w=4u l=.18u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+M4 y d VDD VDD PCH w=2.5u l=.18u ad=1.2p as=1.2p pd=5.96u ps=5.96u
+M8 N003 d 0 0 NCH w=4u l=.18u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+.ends
+.subckt pll_inv1 a y
+M1 y a VDD VDD PCH w=2.5u l=.18u ad=1.2p as=1.2p pd=5.96u ps=5.96u
+M2 y a 0 0 NCH w=1u l=.18u ad=0.48p as=0.48p pd=2.96u ps=2.96u
+.ends
+.subckt pll_pfd ref fb upb dnb
+X1 ref upb N001 pll_nand2
+X2 N001 N002 N003 pll_nand2
+X3 N003 N004 N002 pll_nand2
+X4 N001 N003 N004 upb pll_nand3
+X5 fb dnb N005 pll_nand2
+X6 N005 N006 N007 pll_nand2
+X7 N007 N004 N006 pll_nand2
+X8 N005 N007 N004 dnb pll_nand3
+X9 N001 N003 N005 N007 N008 pll_nand4
+X11 N008 N009 pll_inv1
+CR1 N009 0 30f
+X12 N009 N010 pll_inv1
+CR2 N010 0 30f
+X13 N010 N011 pll_inv1
+CR3 N011 0 30f
+X14 N011 N004 pll_inv1
+.ends
+.subckt pll_inv4 a y
+M1 y a VDD VDD PCH w=10u l=.18u ad=4.8p as=4.8p pd=21u ps=21u
+M2 y a 0 0 NCH w=4u l=.18u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+.ends
+.subckt pll_tg a b ck ckb
+M2 b ckb a VDD PCH w=2.5u l=.18u ad=1.2p as=1.2p pd=5.96u ps=5.96u
+M1 a ck b 0 NCH w=1u l=.18u ad=0.48p as=0.48p pd=2.96u ps=2.96u
+.ends
+.subckt pll_chargepump upb dnb out
+RB VDD N001 56k
+BNZ1 VDD N001 I={amp}*2.72030e-08*(((42065.415*sin(floor(time/{dt}+{seed})*4.895465+5.3875)+67806.06*sin(floor(time/{dt}+{seed})*2.025859+0.4785))-floor(42065.415*sin(floor(time/{dt}+{seed})*4.895465+5.3875)+67806.06*sin(floor(time/{dt}+{seed})*2.025859+0.4785))-0.5)*3.4641)
+M1 N001 N001 N002 0 NCH w=4u l=.5u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV2 ov2 0 V=max(v(N001,N002)-(0.09223+0.4*sqrt(0.8+max(v(N002),0))),0)
+BUU2 uu2 0 V=max(v(ov2)-max(v(N001,N002),0),0)
+BNZ2 N001 N002 I={amp}*2.57496e-07*sqrt(abs((1+0.08*max(v(N001,N002),0))*(v(ov2)*v(ov2)+v(ov2)*v(uu2)+v(uu2)*v(uu2))/(abs(v(ov2))+abs(v(uu2))+1u)))*(((63293.672*sin(floor(time/{dt}+{seed})*5.37587+2.446)+41233.104*sin(floor(time/{dt}+{seed})*4.435735+2.1172))-floor(63293.672*sin(floor(time/{dt}+{seed})*5.37587+2.446)+41233.104*sin(floor(time/{dt}+{seed})*4.435735+2.1172))-0.5)*3.4641)
+M2 N002 VDD 0 0 NCH w=4u l=.18u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV3 ov3 0 V=max(v(VDD)-(0.45),0)
+BUU3 uu3 0 V=max(v(ov3)-max(v(N002),0),0)
+BNZ3 N002 0 I={amp}*4.29160e-07*sqrt(abs((1+0.08*max(v(N002),0))*(v(ov3)*v(ov3)+v(ov3)*v(uu3)+v(uu3)*v(uu3))/(abs(v(ov3))+abs(v(uu3))+1u)))*(((73385.872*sin(floor(time/{dt}+{seed})*3.233159+4.1498)+50426.232*sin(floor(time/{dt}+{seed})*3.357266+4.7233))-floor(73385.872*sin(floor(time/{dt}+{seed})*3.233159+4.1498)+50426.232*sin(floor(time/{dt}+{seed})*3.357266+4.7233))-0.5)*3.4641)
+M6 N003 0 VDD VDD PCH w=10u l=.18u ad=4.8p as=4.8p pd=21u ps=21u
+BOV4 ov4 0 V=max(v(VDD)-(0.45),0)
+BUU4 uu4 0 V=max(v(ov4)-max(v(VDD,N003),0),0)
+BNZ4 N003 VDD I={amp}*3.39281e-07*sqrt(abs((1+0.08*max(v(VDD,N003),0))*(v(ov4)*v(ov4)+v(ov4)*v(uu4)+v(uu4)*v(uu4))/(abs(v(ov4))+abs(v(uu4))+1u)))*(((80225.566*sin(floor(time/{dt}+{seed})*1.999183+2.3905)+37529.54*sin(floor(time/{dt}+{seed})*2.23187+3.8978))-floor(80225.566*sin(floor(time/{dt}+{seed})*1.999183+2.3905)+37529.54*sin(floor(time/{dt}+{seed})*2.23187+3.8978))-0.5)*3.4641)
+M5 N004 N004 N003 VDD PCH w=16u l=.5u ad=7.68p as=7.68p pd=33u ps=33u
+BOV5 ov5 0 V=max(v(N003,N004)-(0.09223+0.4*sqrt(0.8+max(v(VDD,N003),0))),0)
+BUU5 uu5 0 V=max(v(ov5)-max(v(N003,N004),0),0)
+BNZ5 N004 N003 I={amp}*2.57496e-07*sqrt(abs((1+0.08*max(v(N003,N004),0))*(v(ov5)*v(ov5)+v(ov5)*v(uu5)+v(uu5)*v(uu5))/(abs(v(ov5))+abs(v(uu5))+1u)))*(((88603.32*sin(floor(time/{dt}+{seed})*3.940788+4.0101)+39734.082*sin(floor(time/{dt}+{seed})*4.570207+5.2425))-floor(88603.32*sin(floor(time/{dt}+{seed})*3.940788+4.0101)+39734.082*sin(floor(time/{dt}+{seed})*4.570207+5.2425))-0.5)*3.4641)
+M3 N004 N001 N005 0 NCH w=4u l=.5u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV6 ov6 0 V=max(v(N001,N005)-(0.09223+0.4*sqrt(0.8+max(v(N005),0))),0)
+BUU6 uu6 0 V=max(v(ov6)-max(v(N004,N005),0),0)
+BNZ6 N004 N005 I={amp}*2.57496e-07*sqrt(abs((1+0.08*max(v(N004,N005),0))*(v(ov6)*v(ov6)+v(ov6)*v(uu6)+v(uu6)*v(uu6))/(abs(v(ov6))+abs(v(uu6))+1u)))*(((50102.709*sin(floor(time/{dt}+{seed})*4.399252+1.492)+54346.403*sin(floor(time/{dt}+{seed})*3.976738+5.0226))-floor(50102.709*sin(floor(time/{dt}+{seed})*4.399252+1.492)+54346.403*sin(floor(time/{dt}+{seed})*3.976738+5.0226))-0.5)*3.4641)
+M4 N005 VDD 0 0 NCH w=4u l=.18u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV7 ov7 0 V=max(v(VDD)-(0.45),0)
+BUU7 uu7 0 V=max(v(ov7)-max(v(N005),0),0)
+BNZ7 N005 0 I={amp}*4.29160e-07*sqrt(abs((1+0.08*max(v(N005),0))*(v(ov7)*v(ov7)+v(ov7)*v(uu7)+v(uu7)*v(uu7))/(abs(v(ov7))+abs(v(uu7))+1u)))*(((83720.229*sin(floor(time/{dt}+{seed})*3.920999+1.2346)+57070.852*sin(floor(time/{dt}+{seed})*5.261558+3.6978))-floor(83720.229*sin(floor(time/{dt}+{seed})*3.920999+1.2346)+57070.852*sin(floor(time/{dt}+{seed})*5.261558+3.6978))-0.5)*3.4641)
+CPB VDD N004 2p
+CNB N001 0 2p
+M8 N006 N007 VDD VDD PCH w=10u l=.18u ad=4.8p as=4.8p pd=21u ps=21u
+BOV8 ov8 0 V=max(v(VDD,N007)-(0.45),0)
+BUU8 uu8 0 V=max(v(ov8)-max(v(VDD,N006),0),0)
+BNZ8 N006 VDD I={amp}*3.39281e-07*sqrt(abs((1+0.08*max(v(VDD,N006),0))*(v(ov8)*v(ov8)+v(ov8)*v(uu8)+v(uu8)*v(uu8))/(abs(v(ov8))+abs(v(uu8))+1u)))*(((80656.541*sin(floor(time/{dt}+{seed})*4.093849+6.1781)+53932.416*sin(floor(time/{dt}+{seed})*3.461089+6.1744))-floor(80656.541*sin(floor(time/{dt}+{seed})*4.093849+6.1781)+53932.416*sin(floor(time/{dt}+{seed})*3.461089+6.1744))-0.5)*3.4641)
+M7 out N004 N006 VDD PCH w=16u l=.5u ad=7.68p as=7.68p pd=33u ps=33u
+BOV9 ov9 0 V=max(v(N006,N004)-(0.09223+0.4*sqrt(0.8+max(v(VDD,N006),0))),0)
+BUU9 uu9 0 V=max(v(ov9)-max(v(N006,out),0),0)
+BNZ9 out N006 I={amp}*2.57496e-07*sqrt(abs((1+0.08*max(v(N006,out),0))*(v(ov9)*v(ov9)+v(ov9)*v(uu9)+v(uu9)*v(uu9))/(abs(v(ov9))+abs(v(uu9))+1u)))*(((66538.649*sin(floor(time/{dt}+{seed})*2.996897+1.7667)+63739.427*sin(floor(time/{dt}+{seed})*2.586046+5.1863))-floor(66538.649*sin(floor(time/{dt}+{seed})*2.996897+1.7667)+63739.427*sin(floor(time/{dt}+{seed})*2.586046+5.1863))-0.5)*3.4641)
+M9 out N001 N008 0 NCH w=4u l=.5u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV10 ov10 0 V=max(v(N001,N008)-(0.09223+0.4*sqrt(0.8+max(v(N008),0))),0)
+BUU10 uu10 0 V=max(v(ov10)-max(v(out,N008),0),0)
+BNZ10 out N008 I={amp}*2.57496e-07*sqrt(abs((1+0.08*max(v(out,N008),0))*(v(ov10)*v(ov10)+v(ov10)*v(uu10)+v(uu10)*v(uu10))/(abs(v(ov10))+abs(v(uu10))+1u)))*(((74768.691*sin(floor(time/{dt}+{seed})*2.168584+6.1636)+54565.299*sin(floor(time/{dt}+{seed})*5.654842+5.3306))-floor(74768.691*sin(floor(time/{dt}+{seed})*2.168584+6.1636)+54565.299*sin(floor(time/{dt}+{seed})*5.654842+5.3306))-0.5)*3.4641)
+M10 N008 N009 0 0 NCH w=4u l=.18u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV11 ov11 0 V=max(v(N009)-(0.45),0)
+BUU11 uu11 0 V=max(v(ov11)-max(v(N008),0),0)
+BNZ11 N008 0 I={amp}*4.29160e-07*sqrt(abs((1+0.08*max(v(N008),0))*(v(ov11)*v(ov11)+v(ov11)*v(uu11)+v(uu11)*v(uu11))/(abs(v(ov11))+abs(v(uu11))+1u)))*(((53859.813*sin(floor(time/{dt}+{seed})*3.406621+0.5152)+55145.178*sin(floor(time/{dt}+{seed})*3.01158+0.6456))-floor(53859.813*sin(floor(time/{dt}+{seed})*3.406621+0.5152)+55145.178*sin(floor(time/{dt}+{seed})*3.01158+0.6456))-0.5)*3.4641)
+X1 upb N010 pll_inv1
+X2 N010 N007 pll_inv4
+X3 dnb N011 VDD 0 pll_tg
+X4 N011 N009 pll_inv4
+.ends
+.subckt pll_vco vc en out
+M2 N001 N001 VDD VDD PCH w=12u l=.36u ad=5.76p as=5.76p pd=25u ps=25u
+BOV12 ov12 0 V=max(v(VDD,N001)-(0.45),0)
+BUU12 uu12 0 V=max(v(ov12)-max(v(VDD,N001),0),0)
+BNZ12 N001 VDD I={amp}*2.62806e-07*sqrt(abs((1+0.08*max(v(VDD,N001),0))*(v(ov12)*v(ov12)+v(ov12)*v(uu12)+v(uu12)*v(uu12))/(abs(v(ov12))+abs(v(uu12))+1u)))*(((69911.252*sin(floor(time/{dt}+{seed})*2.548975+5.4033)+64661.446*sin(floor(time/{dt}+{seed})*3.402762+3.1006))-floor(69911.252*sin(floor(time/{dt}+{seed})*2.548975+5.4033)+64661.446*sin(floor(time/{dt}+{seed})*3.402762+3.1006))-0.5)*3.4641)
+M1 N001 vc N002 0 NCH w=20u l=.18u ad=9.6p as=9.6p pd=41u ps=41u
+BOV13 ov13 0 V=max(v(vc,N002)-(0.09223+0.4*sqrt(0.8+max(v(N002),0))),0)
+BUU13 uu13 0 V=max(v(ov13)-max(v(N001,N002),0),0)
+BNZ13 N001 N002 I={amp}*9.59632e-07*sqrt(abs((1+0.08*max(v(N001,N002),0))*(v(ov13)*v(ov13)+v(ov13)*v(uu13)+v(uu13)*v(uu13))/(abs(v(ov13))+abs(v(uu13))+1u)))*(((44371.234*sin(floor(time/{dt}+{seed})*6.120479+2.8107)+61435.748*sin(floor(time/{dt}+{seed})*3.934957+4.4721))-floor(44371.234*sin(floor(time/{dt}+{seed})*6.120479+2.8107)+61435.748*sin(floor(time/{dt}+{seed})*3.934957+4.4721))-0.5)*3.4641)
+RS N002 0 13k
+BNZ14 N002 0 I={amp}*5.64598e-08*(((43977.804*sin(floor(time/{dt}+{seed})*5.474335+6.2334)+80599.648*sin(floor(time/{dt}+{seed})*5.744656+3.2116))-floor(43977.804*sin(floor(time/{dt}+{seed})*5.474335+6.2334)+80599.648*sin(floor(time/{dt}+{seed})*5.744656+3.2116))-0.5)*3.4641)
+RF N001 0 46k
+BNZ15 N001 0 I={amp}*3.00146e-08*(((38796.474*sin(floor(time/{dt}+{seed})*3.543021+0.5836)+51085.802*sin(floor(time/{dt}+{seed})*4.885516+0.1915))-floor(38796.474*sin(floor(time/{dt}+{seed})*3.543021+0.5836)+51085.802*sin(floor(time/{dt}+{seed})*4.885516+0.1915))-0.5)*3.4641)
+M3 N003 N001 VDD VDD PCH w=12u l=.36u ad=5.76p as=5.76p pd=25u ps=25u
+BOV16 ov16 0 V=max(v(VDD,N001)-(0.45),0)
+BUU16 uu16 0 V=max(v(ov16)-max(v(VDD,N003),0),0)
+BNZ16 N003 VDD I={amp}*2.62806e-07*sqrt(abs((1+0.08*max(v(VDD,N003),0))*(v(ov16)*v(ov16)+v(ov16)*v(uu16)+v(uu16)*v(uu16))/(abs(v(ov16))+abs(v(uu16))+1u)))*(((59042.87*sin(floor(time/{dt}+{seed})*2.407983+3.6406)+86241.345*sin(floor(time/{dt}+{seed})*3.692045+2.606))-floor(59042.87*sin(floor(time/{dt}+{seed})*2.407983+3.6406)+86241.345*sin(floor(time/{dt}+{seed})*3.692045+2.606))-0.5)*3.4641)
+M4 N003 N003 0 0 NCH w=4u l=.36u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV17 ov17 0 V=max(v(N003)-(0.45),0)
+BUU17 uu17 0 V=max(v(ov17)-max(v(N003),0),0)
+BNZ17 N003 0 I={amp}*3.03462e-07*sqrt(abs((1+0.08*max(v(N003),0))*(v(ov17)*v(ov17)+v(ov17)*v(uu17)+v(uu17)*v(uu17))/(abs(v(ov17))+abs(v(uu17))+1u)))*(((55003.662*sin(floor(time/{dt}+{seed})*5.445827+3.7656)+66740.194*sin(floor(time/{dt}+{seed})*6.168789+0.4309))-floor(55003.662*sin(floor(time/{dt}+{seed})*5.445827+3.7656)+66740.194*sin(floor(time/{dt}+{seed})*6.168789+0.4309))-0.5)*3.4641)
+M5 N004 N001 VDD VDD PCH w=12u l=.36u ad=5.76p as=5.76p pd=25u ps=25u
+BOV18 ov18 0 V=max(v(VDD,N001)-(0.45),0)
+BUU18 uu18 0 V=max(v(ov18)-max(v(VDD,N004),0),0)
+BNZ18 N004 VDD I={amp}*2.62806e-07*sqrt(abs((1+0.08*max(v(VDD,N004),0))*(v(ov18)*v(ov18)+v(ov18)*v(uu18)+v(uu18)*v(uu18))/(abs(v(ov18))+abs(v(uu18))+1u)))*(((70589.247*sin(floor(time/{dt}+{seed})*5.759547+5.1144)+47347.136*sin(floor(time/{dt}+{seed})*5.509318+3.3174))-floor(70589.247*sin(floor(time/{dt}+{seed})*5.759547+5.1144)+47347.136*sin(floor(time/{dt}+{seed})*5.509318+3.3174))-0.5)*3.4641)
+M7 N005 N006 N004 VDD PCH w=5u l=.18u ad=2.4p as=2.4p pd=11u ps=11u
+BOV19 ov19 0 V=max(v(N004,N006)-(0.09223+0.4*sqrt(0.8+max(v(VDD,N004),0))),0)
+BUU19 uu19 0 V=max(v(ov19)-max(v(N004,N005),0),0)
+BNZ19 N005 N004 I={amp}*2.39908e-07*sqrt(abs((1+0.08*max(v(N004,N005),0))*(v(ov19)*v(ov19)+v(ov19)*v(uu19)+v(uu19)*v(uu19))/(abs(v(ov19))+abs(v(uu19))+1u)))*(((72291.907*sin(floor(time/{dt}+{seed})*3.285664+5.2046)+46125.639*sin(floor(time/{dt}+{seed})*3.607987+1.333))-floor(72291.907*sin(floor(time/{dt}+{seed})*3.285664+5.2046)+46125.639*sin(floor(time/{dt}+{seed})*3.607987+1.333))-0.5)*3.4641)
+M8 N005 N006 N007 0 NCH w=4u l=.18u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV20 ov20 0 V=max(v(N006,N007)-(0.09223+0.4*sqrt(0.8+max(v(N007),0))),0)
+BUU20 uu20 0 V=max(v(ov20)-max(v(N005,N007),0),0)
+BNZ20 N005 N007 I={amp}*4.29160e-07*sqrt(abs((1+0.08*max(v(N005,N007),0))*(v(ov20)*v(ov20)+v(ov20)*v(uu20)+v(uu20)*v(uu20))/(abs(v(ov20))+abs(v(uu20))+1u)))*(((56047.087*sin(floor(time/{dt}+{seed})*3.936856+4.4398)+59368.147*sin(floor(time/{dt}+{seed})*2.508213+0.5575))-floor(56047.087*sin(floor(time/{dt}+{seed})*3.936856+4.4398)+59368.147*sin(floor(time/{dt}+{seed})*2.508213+0.5575))-0.5)*3.4641)
+M9 N007 en N008 0 NCH w=4u l=.18u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV21 ov21 0 V=max(v(en,N008)-(0.09223+0.4*sqrt(0.8+max(v(N008),0))),0)
+BUU21 uu21 0 V=max(v(ov21)-max(v(N007,N008),0),0)
+BNZ21 N007 N008 I={amp}*4.29160e-07*sqrt(abs((1+0.08*max(v(N007,N008),0))*(v(ov21)*v(ov21)+v(ov21)*v(uu21)+v(uu21)*v(uu21))/(abs(v(ov21))+abs(v(uu21))+1u)))*(((87167.619*sin(floor(time/{dt}+{seed})*4.466692+0.709)+72210.905*sin(floor(time/{dt}+{seed})*4.835924+1.0968))-floor(87167.619*sin(floor(time/{dt}+{seed})*4.466692+0.709)+72210.905*sin(floor(time/{dt}+{seed})*4.835924+1.0968))-0.5)*3.4641)
+M6 N008 N003 0 0 NCH w=4u l=.36u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV22 ov22 0 V=max(v(N003)-(0.45),0)
+BUU22 uu22 0 V=max(v(ov22)-max(v(N008),0),0)
+BNZ22 N008 0 I={amp}*3.03462e-07*sqrt(abs((1+0.08*max(v(N008),0))*(v(ov22)*v(ov22)+v(ov22)*v(uu22)+v(uu22)*v(uu22))/(abs(v(ov22))+abs(v(uu22))+1u)))*(((74555.521*sin(floor(time/{dt}+{seed})*3.793742+4.0573)+77304.517*sin(floor(time/{dt}+{seed})*5.445944+3.2286))-floor(74555.521*sin(floor(time/{dt}+{seed})*3.793742+4.0573)+77304.517*sin(floor(time/{dt}+{seed})*5.445944+3.2286))-0.5)*3.4641)
+CL1 N005 0 30f
+M11 N009 N001 VDD VDD PCH w=12u l=.36u ad=5.76p as=5.76p pd=25u ps=25u
+BOV23 ov23 0 V=max(v(VDD,N001)-(0.45),0)
+BUU23 uu23 0 V=max(v(ov23)-max(v(VDD,N009),0),0)
+BNZ23 N009 VDD I={amp}*2.62806e-07*sqrt(abs((1+0.08*max(v(VDD,N009),0))*(v(ov23)*v(ov23)+v(ov23)*v(uu23)+v(uu23)*v(uu23))/(abs(v(ov23))+abs(v(uu23))+1u)))*(((46058.193*sin(floor(time/{dt}+{seed})*4.402758+4.6926)+35262.051*sin(floor(time/{dt}+{seed})*6.321009+5.1691))-floor(46058.193*sin(floor(time/{dt}+{seed})*4.402758+4.6926)+35262.051*sin(floor(time/{dt}+{seed})*6.321009+5.1691))-0.5)*3.4641)
+M13 N010 N005 N009 VDD PCH w=5u l=.18u ad=2.4p as=2.4p pd=11u ps=11u
+BOV24 ov24 0 V=max(v(N009,N005)-(0.09223+0.4*sqrt(0.8+max(v(VDD,N009),0))),0)
+BUU24 uu24 0 V=max(v(ov24)-max(v(N009,N010),0),0)
+BNZ24 N010 N009 I={amp}*2.39908e-07*sqrt(abs((1+0.08*max(v(N009,N010),0))*(v(ov24)*v(ov24)+v(ov24)*v(uu24)+v(uu24)*v(uu24))/(abs(v(ov24))+abs(v(uu24))+1u)))*(((32521.152*sin(floor(time/{dt}+{seed})*2.578029+5.5581)+83183.96*sin(floor(time/{dt}+{seed})*3.360231+3.917))-floor(32521.152*sin(floor(time/{dt}+{seed})*2.578029+5.5581)+83183.96*sin(floor(time/{dt}+{seed})*3.360231+3.917))-0.5)*3.4641)
+M14 N010 N005 N011 0 NCH w=2u l=.18u ad=0.96p as=0.96p pd=4.96u ps=4.96u
+BOV25 ov25 0 V=max(v(N005,N011)-(0.09223+0.4*sqrt(0.8+max(v(N011),0))),0)
+BUU25 uu25 0 V=max(v(ov25)-max(v(N010,N011),0),0)
+BNZ25 N010 N011 I={amp}*3.03462e-07*sqrt(abs((1+0.08*max(v(N010,N011),0))*(v(ov25)*v(ov25)+v(ov25)*v(uu25)+v(uu25)*v(uu25))/(abs(v(ov25))+abs(v(uu25))+1u)))*(((68609.092*sin(floor(time/{dt}+{seed})*4.373207+1.6185)+69083.398*sin(floor(time/{dt}+{seed})*3.129811+1.687))-floor(68609.092*sin(floor(time/{dt}+{seed})*4.373207+1.6185)+69083.398*sin(floor(time/{dt}+{seed})*3.129811+1.687))-0.5)*3.4641)
+M12 N011 N003 0 0 NCH w=4u l=.36u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV26 ov26 0 V=max(v(N003)-(0.45),0)
+BUU26 uu26 0 V=max(v(ov26)-max(v(N011),0),0)
+BNZ26 N011 0 I={amp}*3.03462e-07*sqrt(abs((1+0.08*max(v(N011),0))*(v(ov26)*v(ov26)+v(ov26)*v(uu26)+v(uu26)*v(uu26))/(abs(v(ov26))+abs(v(uu26))+1u)))*(((59476.048*sin(floor(time/{dt}+{seed})*4.100121+0.2233)+56019.37*sin(floor(time/{dt}+{seed})*3.068809+3.5802))-floor(59476.048*sin(floor(time/{dt}+{seed})*4.100121+0.2233)+56019.37*sin(floor(time/{dt}+{seed})*3.068809+3.5802))-0.5)*3.4641)
+CL2 N010 0 30f
+M15 N012 N001 VDD VDD PCH w=12u l=.36u ad=5.76p as=5.76p pd=25u ps=25u
+BOV27 ov27 0 V=max(v(VDD,N001)-(0.45),0)
+BUU27 uu27 0 V=max(v(ov27)-max(v(VDD,N012),0),0)
+BNZ27 N012 VDD I={amp}*2.62806e-07*sqrt(abs((1+0.08*max(v(VDD,N012),0))*(v(ov27)*v(ov27)+v(ov27)*v(uu27)+v(uu27)*v(uu27))/(abs(v(ov27))+abs(v(uu27))+1u)))*(((89513.155*sin(floor(time/{dt}+{seed})*2.94555+0.0723)+51557.507*sin(floor(time/{dt}+{seed})*4.804656+5.6886))-floor(89513.155*sin(floor(time/{dt}+{seed})*2.94555+0.0723)+51557.507*sin(floor(time/{dt}+{seed})*4.804656+5.6886))-0.5)*3.4641)
+M17 N013 N010 N012 VDD PCH w=5u l=.18u ad=2.4p as=2.4p pd=11u ps=11u
+BOV28 ov28 0 V=max(v(N012,N010)-(0.09223+0.4*sqrt(0.8+max(v(VDD,N012),0))),0)
+BUU28 uu28 0 V=max(v(ov28)-max(v(N012,N013),0),0)
+BNZ28 N013 N012 I={amp}*2.39908e-07*sqrt(abs((1+0.08*max(v(N012,N013),0))*(v(ov28)*v(ov28)+v(ov28)*v(uu28)+v(uu28)*v(uu28))/(abs(v(ov28))+abs(v(uu28))+1u)))*(((58470.514*sin(floor(time/{dt}+{seed})*6.1595+1.1391)+89138.464*sin(floor(time/{dt}+{seed})*4.487623+5.2628))-floor(58470.514*sin(floor(time/{dt}+{seed})*6.1595+1.1391)+89138.464*sin(floor(time/{dt}+{seed})*4.487623+5.2628))-0.5)*3.4641)
+M18 N013 N010 N014 0 NCH w=2u l=.18u ad=0.96p as=0.96p pd=4.96u ps=4.96u
+BOV29 ov29 0 V=max(v(N010,N014)-(0.09223+0.4*sqrt(0.8+max(v(N014),0))),0)
+BUU29 uu29 0 V=max(v(ov29)-max(v(N013,N014),0),0)
+BNZ29 N013 N014 I={amp}*3.03462e-07*sqrt(abs((1+0.08*max(v(N013,N014),0))*(v(ov29)*v(ov29)+v(ov29)*v(uu29)+v(uu29)*v(uu29))/(abs(v(ov29))+abs(v(uu29))+1u)))*(((59422.098*sin(floor(time/{dt}+{seed})*6.196591+1.1556)+62230.606*sin(floor(time/{dt}+{seed})*3.478883+2.3144))-floor(59422.098*sin(floor(time/{dt}+{seed})*6.196591+1.1556)+62230.606*sin(floor(time/{dt}+{seed})*3.478883+2.3144))-0.5)*3.4641)
+M16 N014 N003 0 0 NCH w=4u l=.36u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV30 ov30 0 V=max(v(N003)-(0.45),0)
+BUU30 uu30 0 V=max(v(ov30)-max(v(N014),0),0)
+BNZ30 N014 0 I={amp}*3.03462e-07*sqrt(abs((1+0.08*max(v(N014),0))*(v(ov30)*v(ov30)+v(ov30)*v(uu30)+v(uu30)*v(uu30))/(abs(v(ov30))+abs(v(uu30))+1u)))*(((71677.957*sin(floor(time/{dt}+{seed})*5.116748+3.6112)+47735.258*sin(floor(time/{dt}+{seed})*4.735728+6.2223))-floor(71677.957*sin(floor(time/{dt}+{seed})*5.116748+3.6112)+47735.258*sin(floor(time/{dt}+{seed})*4.735728+6.2223))-0.5)*3.4641)
+CL3 N013 0 30f
+M19 N015 N001 VDD VDD PCH w=12u l=.36u ad=5.76p as=5.76p pd=25u ps=25u
+BOV31 ov31 0 V=max(v(VDD,N001)-(0.45),0)
+BUU31 uu31 0 V=max(v(ov31)-max(v(VDD,N015),0),0)
+BNZ31 N015 VDD I={amp}*2.62806e-07*sqrt(abs((1+0.08*max(v(VDD,N015),0))*(v(ov31)*v(ov31)+v(ov31)*v(uu31)+v(uu31)*v(uu31))/(abs(v(ov31))+abs(v(uu31))+1u)))*(((72596.235*sin(floor(time/{dt}+{seed})*4.141816+4.259)+33251.887*sin(floor(time/{dt}+{seed})*5.503676+1.2463))-floor(72596.235*sin(floor(time/{dt}+{seed})*4.141816+4.259)+33251.887*sin(floor(time/{dt}+{seed})*5.503676+1.2463))-0.5)*3.4641)
+M21 N016 N013 N015 VDD PCH w=5u l=.18u ad=2.4p as=2.4p pd=11u ps=11u
+BOV32 ov32 0 V=max(v(N015,N013)-(0.09223+0.4*sqrt(0.8+max(v(VDD,N015),0))),0)
+BUU32 uu32 0 V=max(v(ov32)-max(v(N015,N016),0),0)
+BNZ32 N016 N015 I={amp}*2.39908e-07*sqrt(abs((1+0.08*max(v(N015,N016),0))*(v(ov32)*v(ov32)+v(ov32)*v(uu32)+v(uu32)*v(uu32))/(abs(v(ov32))+abs(v(uu32))+1u)))*(((51585.16*sin(floor(time/{dt}+{seed})*3.57753+4.4802)+32050.071*sin(floor(time/{dt}+{seed})*5.112834+3.7771))-floor(51585.16*sin(floor(time/{dt}+{seed})*3.57753+4.4802)+32050.071*sin(floor(time/{dt}+{seed})*5.112834+3.7771))-0.5)*3.4641)
+M22 N016 N013 N017 0 NCH w=2u l=.18u ad=0.96p as=0.96p pd=4.96u ps=4.96u
+BOV33 ov33 0 V=max(v(N013,N017)-(0.09223+0.4*sqrt(0.8+max(v(N017),0))),0)
+BUU33 uu33 0 V=max(v(ov33)-max(v(N016,N017),0),0)
+BNZ33 N016 N017 I={amp}*3.03462e-07*sqrt(abs((1+0.08*max(v(N016,N017),0))*(v(ov33)*v(ov33)+v(ov33)*v(uu33)+v(uu33)*v(uu33))/(abs(v(ov33))+abs(v(uu33))+1u)))*(((83150.289*sin(floor(time/{dt}+{seed})*5.283442+3.9293)+66302.03*sin(floor(time/{dt}+{seed})*6.261787+3.4873))-floor(83150.289*sin(floor(time/{dt}+{seed})*5.283442+3.9293)+66302.03*sin(floor(time/{dt}+{seed})*6.261787+3.4873))-0.5)*3.4641)
+M20 N017 N003 0 0 NCH w=4u l=.36u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV34 ov34 0 V=max(v(N003)-(0.45),0)
+BUU34 uu34 0 V=max(v(ov34)-max(v(N017),0),0)
+BNZ34 N017 0 I={amp}*3.03462e-07*sqrt(abs((1+0.08*max(v(N017),0))*(v(ov34)*v(ov34)+v(ov34)*v(uu34)+v(uu34)*v(uu34))/(abs(v(ov34))+abs(v(uu34))+1u)))*(((38454.914*sin(floor(time/{dt}+{seed})*6.454862+5.7821)+35264.754*sin(floor(time/{dt}+{seed})*2.287586+5.2981))-floor(38454.914*sin(floor(time/{dt}+{seed})*6.454862+5.7821)+35264.754*sin(floor(time/{dt}+{seed})*2.287586+5.2981))-0.5)*3.4641)
+CL4 N016 0 30f
+M23 N018 N001 VDD VDD PCH w=12u l=.36u ad=5.76p as=5.76p pd=25u ps=25u
+BOV35 ov35 0 V=max(v(VDD,N001)-(0.45),0)
+BUU35 uu35 0 V=max(v(ov35)-max(v(VDD,N018),0),0)
+BNZ35 N018 VDD I={amp}*2.62806e-07*sqrt(abs((1+0.08*max(v(VDD,N018),0))*(v(ov35)*v(ov35)+v(ov35)*v(uu35)+v(uu35)*v(uu35))/(abs(v(ov35))+abs(v(uu35))+1u)))*(((30306.874*sin(floor(time/{dt}+{seed})*2.573401+5.9249)+82378.781*sin(floor(time/{dt}+{seed})*5.374632+3.2686))-floor(30306.874*sin(floor(time/{dt}+{seed})*2.573401+5.9249)+82378.781*sin(floor(time/{dt}+{seed})*5.374632+3.2686))-0.5)*3.4641)
+M25 N006 N016 N018 VDD PCH w=5u l=.18u ad=2.4p as=2.4p pd=11u ps=11u
+BOV36 ov36 0 V=max(v(N018,N016)-(0.09223+0.4*sqrt(0.8+max(v(VDD,N018),0))),0)
+BUU36 uu36 0 V=max(v(ov36)-max(v(N018,N006),0),0)
+BNZ36 N006 N018 I={amp}*2.39908e-07*sqrt(abs((1+0.08*max(v(N018,N006),0))*(v(ov36)*v(ov36)+v(ov36)*v(uu36)+v(uu36)*v(uu36))/(abs(v(ov36))+abs(v(uu36))+1u)))*(((52285.605*sin(floor(time/{dt}+{seed})*3.4245+0.2589)+36695.59*sin(floor(time/{dt}+{seed})*4.336855+1.6944))-floor(52285.605*sin(floor(time/{dt}+{seed})*3.4245+0.2589)+36695.59*sin(floor(time/{dt}+{seed})*4.336855+1.6944))-0.5)*3.4641)
+M26 N006 N016 N019 0 NCH w=2u l=.18u ad=0.96p as=0.96p pd=4.96u ps=4.96u
+BOV37 ov37 0 V=max(v(N016,N019)-(0.09223+0.4*sqrt(0.8+max(v(N019),0))),0)
+BUU37 uu37 0 V=max(v(ov37)-max(v(N006,N019),0),0)
+BNZ37 N006 N019 I={amp}*3.03462e-07*sqrt(abs((1+0.08*max(v(N006,N019),0))*(v(ov37)*v(ov37)+v(ov37)*v(uu37)+v(uu37)*v(uu37))/(abs(v(ov37))+abs(v(uu37))+1u)))*(((75348.571*sin(floor(time/{dt}+{seed})*4.372994+2.8555)+83959.455*sin(floor(time/{dt}+{seed})*4.3491+3.6382))-floor(75348.571*sin(floor(time/{dt}+{seed})*4.372994+2.8555)+83959.455*sin(floor(time/{dt}+{seed})*4.3491+3.6382))-0.5)*3.4641)
+M24 N019 N003 0 0 NCH w=4u l=.36u ad=1.92p as=1.92p pd=8.96u ps=8.96u
+BOV38 ov38 0 V=max(v(N003)-(0.45),0)
+BUU38 uu38 0 V=max(v(ov38)-max(v(N019),0),0)
+BNZ38 N019 0 I={amp}*3.03462e-07*sqrt(abs((1+0.08*max(v(N019),0))*(v(ov38)*v(ov38)+v(ov38)*v(uu38)+v(uu38)*v(uu38))/(abs(v(ov38))+abs(v(uu38))+1u)))*(((67375.535*sin(floor(time/{dt}+{seed})*3.483357+2.4004)+74995.185*sin(floor(time/{dt}+{seed})*3.072534+3.4995))-floor(67375.535*sin(floor(time/{dt}+{seed})*3.483357+2.4004)+74995.185*sin(floor(time/{dt}+{seed})*3.072534+3.4995))-0.5)*3.4641)
+CL5 N006 0 30f
+M10 N005 en VDD VDD PCH w=2.5u l=.18u ad=1.2p as=1.2p pd=5.96u ps=5.96u
+BOV39 ov39 0 V=max(v(VDD,en)-(0.45),0)
+BUU39 uu39 0 V=max(v(ov39)-max(v(VDD,N005),0),0)
+BNZ39 N005 VDD I={amp}*1.69641e-07*sqrt(abs((1+0.08*max(v(VDD,N005),0))*(v(ov39)*v(ov39)+v(ov39)*v(uu39)+v(uu39)*v(uu39))/(abs(v(ov39))+abs(v(uu39))+1u)))*(((83139.625*sin(floor(time/{dt}+{seed})*6.255173+4.7844)+70080.997*sin(floor(time/{dt}+{seed})*4.657912+4.3878))-floor(83139.625*sin(floor(time/{dt}+{seed})*6.255173+4.7844)+70080.997*sin(floor(time/{dt}+{seed})*4.657912+4.3878))-0.5)*3.4641)
+X1 N006 N020 pll_inv1
+X2 N020 N021 pll_inv1
+X3 N021 N022 pll_inv1
+X4 N022 out pll_inv4
+.ends
+.subckt pll_dff d ck rn q qb
+X3 d N001 N002 N003 pll_tg
+X4 N001 rn N004 pll_nand2
+X7 N004 N005 N003 N002 pll_tg
+X8 N005 q pll_inv1
+X11 q qb pll_inv1
+X5 N004 N006 pll_inv1
+X6 N006 N001 N003 N002 pll_tg
+X9 q rn N007 pll_nand2
+X10 N007 N005 N002 N003 pll_tg
+X1 ck N002 pll_inv1
+X2 N002 N003 pll_inv1
+.ends
+.subckt pll_div8 in rn out
+X1 N001 in rn N002 N001 pll_dff
+X2 N003 N001 rn N004 N003 pll_dff
+X3 N005 N003 rn N006 N005 pll_dff
+X4 N005 N007 pll_inv1
+X5 N007 out pll_inv1
+.ends
+X1 ref fb upb dnb pll_pfd
+X2 upb dnb vctrl pll_chargepump
+X3 vctrl en out pll_vco
+X4 out en fb pll_div8
+VREF ref 0 PULSE(1.8 0 100n 1n 1n {0.5/fref-1n} {1/fref})
+R1 vctrl N001 15k
+BNZ40 vctrl N001 I={amp}*5.25612e-08*(((79824.926*sin(floor(time/{dt}+{seed})*4.389538+4.2852)+79817.818*sin(floor(time/{dt}+{seed})*5.19999+1.302))-floor(79824.926*sin(floor(time/{dt}+{seed})*4.389538+4.2852)+79817.818*sin(floor(time/{dt}+{seed})*5.19999+1.302))-0.5)*3.4641)
+C1 N001 0 40p
+C2 vctrl 0 2.5p
+VDD VDD 0 1.8
+VEN en 0 PULSE(0 1.8 20n 1n 1n 1 2)
+.param fref=12.5Meg
+.ic v(vctrl)=0
+.tran 0 40u 0 50p
+.options plotwinsize=0 numdgt=15
+.save V(out) V(vctrl)
+.end

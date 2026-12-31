@@ -1,0 +1,8 @@
+ltspice/Results/
+ltspice/*.raw
+ltspice/*.log
+ltspice/*.net
+ltspice/*.db
+ngspice/*_out.txt
+__pycache__/
+analysis/work/

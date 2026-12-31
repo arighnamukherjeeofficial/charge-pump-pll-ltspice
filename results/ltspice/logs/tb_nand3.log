@@ -1,0 +1,32 @@
+LTspice 26.2.1 for Windows
+Circuit: tb_nand3.net
+Start Time: Tue Dec 29 15:30:33 2026
+solver = Normal
+Maximum thread count: 8
+tnom = 27
+temp = 27
+method = trap
+Instance "x1:M4": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:M4": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:M5": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:M5": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:M6": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:M6": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:M1": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:M1": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:M2": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:M2": Width narrower than recommended for a level 1 MOSFET.
+Instance "x1:M3": Length shorter than recommended for a level 1 MOSFET.
+Instance "x1:M3": Width narrower than recommended for a level 1 MOSFET.
+Direct Newton iteration succeeded in finding operating point.
+
+Files loaded:
+tb_nand3.net
+<LTspice>\lib\cmp\standard.mos
+pll_models.lib
+
+y_high: MAX(V(y))=1.83107042313 FROM 1e-09 TO 6.9e-08
+y_low: MIN(V(y))=-5.83698351875e-07 FROM 7.1e-08 TO 7.9e-08
+tphl=4.11760955479e-11 FROM 7.00499999995e-08 TO 7.0091176095e-08
+
+Total elapsed time: 0.735 seconds.

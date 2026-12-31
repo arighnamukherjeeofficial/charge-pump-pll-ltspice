@@ -1,0 +1,40 @@
+Version 4
+SymbolType BLOCK
+LINE Normal 30 -62 8 -62
+LINE Normal 8 -62 8 62
+LINE Normal 8 62 30 62
+LINE Normal 30 -62 35 -59
+LINE Normal 35 -59 41 -53
+LINE Normal 41 -53 45 -43
+LINE Normal 45 -43 49 -31
+LINE Normal 49 -31 51 -16
+LINE Normal 51 -16 52 0
+LINE Normal 52 0 51 16
+LINE Normal 51 16 49 30
+LINE Normal 49 30 45 43
+LINE Normal 45 43 41 53
+LINE Normal 41 53 35 59
+LINE Normal 35 59 30 62
+CIRCLE Normal 52 -4 60 4
+LINE Normal 60 0 64 0
+LINE Normal 0 -48 8 -48
+LINE Normal 0 -16 8 -16
+LINE Normal 0 16 8 16
+LINE Normal 0 48 8 48
+WINDOW 0 28 0 Center 1
+SYMATTR Description 4-input NAND gate
+PIN 0 -48 NONE 0
+PINATTR PinName a
+PINATTR SpiceOrder 1
+PIN 0 -16 NONE 0
+PINATTR PinName b
+PINATTR SpiceOrder 2
+PIN 0 16 NONE 0
+PINATTR PinName c
+PINATTR SpiceOrder 3
+PIN 0 48 NONE 0
+PINATTR PinName d
+PINATTR SpiceOrder 4
+PIN 64 0 NONE 0
+PINATTR PinName y
+PINATTR SpiceOrder 5
